@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TETRIS — VARGIU</title>
+<style>
+:root{color-scheme:dark;--bg:#101319;--panel:#1b2029;--muted:#aab2c1;--line:#343c49;--accent:#9de2ca}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef2f7;font:15px system-ui,-apple-system,BlinkMacSystemFont,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}main{width:min(100%,570px)}header{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 15px}h1{font-size:28px;letter-spacing:.18em;margin:0;font-weight:750}header span{color:var(--muted);font-size:12px;letter-spacing:.1em}.layout{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:18px;align-items:start}.board{position:relative;aspect-ratio:1/2;background:#0b0e13;border:1px solid var(--line);border-radius:8px;overflow:hidden;max-height:76vh;max-height:76dvh;justify-self:end;width:auto;height:auto;max-width:100%}.board canvas{display:block;width:100%;height:100%;aspect-ratio:1/2}.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#0b0e13e8;padding:15px;gap:12px}.overlay[hidden]{display:none}.overlay h2{margin:0;font-size:25px}.overlay p{color:var(--muted);margin:0;font-size:14px}.final-score{font-size:38px;font-weight:750;font-variant-numeric:tabular-nums;color:#eef2f7;line-height:1.1}.final-score[hidden]{display:none}aside{display:grid;gap:12px}.panel{padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px}.label{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}.value{font-size:23px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.15}.stat+.stat{margin-top:13px}#next{width:100%;height:auto;display:block;max-height:90px}button{appearance:none;border:1px solid var(--line);background:#262e3a;color:#eef2f7;padding:10px 12px;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}button:hover{background:#364354}button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.primary{background:var(--accent);color:#13231e;border-color:var(--accent)}.primary:hover{background:#b7f3df}.buttons{display:grid;gap:7px}.keys{font-size:12px;color:var(--muted);display:grid;gap:7px}.keys div{display:flex;align-items:center;justify-content:space-between;gap:3px}kbd{font:11px system-ui;border:1px solid #4a5261;border-radius:4px;padding:2px 5px;color:#eef2f7;white-space:nowrap}.foot{text-align:center;color:var(--muted);font-size:11px;margin-top:12px}@media(max-width:480px){body{padding:12px}.layout{grid-template-columns:minmax(0,1fr) 117px;gap:8px}.panel{padding:8px}.value{font-size:19px}.keys{font-size:10px}kbd{font-size:10px;padding:1px 3px}button{padding:8px 6px;font-size:12px}h1{font-size:23px}}@media(max-height:700px) and (min-width:481px){body{padding:10px}aside{gap:7px}.panel{padding:8px}.stat+.stat{margin-top:6px}.value{font-size:19px}.keys{gap:4px}.buttons{gap:4px}button{padding:7px 10px}header{margin-bottom:8px}.foot{margin-top:6px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>TETRIS</h1><span>VARGIU · 1.1</span></header>
+<div class="layout">
+<div class="board"><canvas id="board" width="300" height="600" aria-label="Campo di gioco, dieci colonne per venti righe"></canvas><div class="overlay" id="overlay"><h2 id="message">TETRIS</h2><p id="submessage">VARGIU</p><div class="final-score" id="final-score" hidden></div><button class="primary" id="action">Gioca</button></div></div>
+<aside>
+<div class="panel"><div class="label">Prossimo</div><canvas id="next" width="120" height="90" aria-label="Prossimo pezzo"></canvas></div>
+<div class="panel" aria-live="off"><div class="stat"><div class="label">Punti</div><div class="value" id="score">0</div></div><div class="stat"><div class="label">Record</div><div class="value" id="best">0</div></div><div class="stat"><div class="label">Righe</div><div class="value" id="lines">0</div></div><div class="stat"><div class="label">Livello</div><div class="value" id="level">1</div></div></div>
+<div class="buttons"><button id="pause">Pausa</button><button id="restart">Nuova partita</button></div>
+<div class="keys"><div><span>Sposta</span><span><kbd>←</kbd> <kbd>→</kbd></span></div><div><span>Ruota ↻</span><kbd>↑</kbd></div><div><span>Ruota ↺</span><kbd>Z</kbd></div><div><span>Scendi</span><kbd>↓</kbd></div><div><span>Caduta</span><kbd>Spazio</kbd></div><div><span>Pausa</span><kbd>P</kbd></div></div>
+</aside></div><div class="foot">PAOLO VARGIU 2026</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('board'), ctx=canvas.getContext('2d'), preview=$('next').getContext('2d');
+const W=10,H=20,S=30;
+const shapes={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],J:[[1,0,0],[1,1,1],[0,0,0]],L:[[0,0,1],[1,1,1],[0,0,0]],O:[[1,1],[1,1]],S:[[0,1,1],[1,1,0],[0,0,0]],T:[[0,1,0],[1,1,1],[0,0,0]],Z:[[1,1,0],[0,1,1],[0,0,0]]};
+const colors={I:'#55cee5',J:'#698af0',L:'#f1a14c',O:'#f3d65c',S:'#79d49a',T:'#bd87ed',Z:'#ef777e'};
+let board,bag=[],piece=null,next=null,score=0,lines=0,level=1,state='ready',best=0,last=0,fall=0,lock=0;
+try{best=Math.max(0,Number(localStorage.getItem('blocks-offline-best-v1'))||0)}catch(e){}
+function blank(){return Array.from({length:H},()=>Array(W).fill(null))}
+board=blank();
+function take(){if(!bag.length){bag=Object.keys(shapes);for(let i=bag.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}return bag.pop()}
+function make(type){return {type,m:shapes[type].map(r=>r.slice()),x:Math.floor((W-shapes[type].length)/2),y:type==='I'?-1:0}}
+function cells(p,fn){p.m.forEach((r,y)=>r.forEach((v,x)=>{if(v)fn(p.x+x,p.y+y)}))}
+function valid(p){let ok=true;cells(p,(x,y)=>{if(x<0||x>=W||y>=H||(y>=0&&board[y][x]))ok=false});return ok}
+function spawn(){piece=make(next||take());next=take();fall=0;lock=0;if(!valid(piece))end();drawNext()}
+function stats(){if(score>best){best=score;try{localStorage.setItem('blocks-offline-best-v1',String(best))}catch(e){}}$('score').textContent=score.toLocaleString('it-IT');$('best').textContent=best.toLocaleString('it-IT');$('lines').textContent=lines;$('level').textContent=level}
+function overlay(title,subtitle,action,finalScore=null){$('message').textContent=title;$('submessage').textContent=subtitle;$('action').textContent=action;const result=$('final-score');result.hidden=finalScore===null;result.textContent=finalScore===null?'':finalScore.toLocaleString('it-IT');$('overlay').hidden=false}
+function start(){board=blank();bag=[];next=null;score=lines=0;level=1;state='playing';$('overlay').hidden=true;$('pause').textContent='Pausa';spawn();stats();draw();document.activeElement?.blur()}
+function end(){state='over';stats();overlay('GAME OVER','Punteggio finale','Gioca ancora',score);$('pause').textContent='Pausa'}
+function pause(){if(state==='playing'){state='paused';overlay('Pausa','Premi P per continuare.','Riprendi');$('pause').textContent='Riprendi'}else if(state==='paused'){state='playing';$('overlay').hidden=true;$('pause').textContent='Pausa';document.activeElement?.blur()}}
+function move(dx){let p={...piece,x:piece.x+dx};if(valid(p)){piece=p;return true}return false}
+function down(manual=false){let p={...piece,y:piece.y+1};if(valid(p)){piece=p;lock=0;if(manual){score++;stats()}return true}return false}
+function rotate(dir=1){if(piece.type==='O')return;let m=piece.m,n=m.length;let rotated=Array.from({length:n},(_,y)=>Array.from({length:n},(_,x)=>dir===1?m[n-1-x][y]:m[x][n-1-y]));for(let [dx,dy] of [[0,0],[-1,0],[1,0],[-2,0],[2,0],[0,-1],[-1,-1],[1,-1],[0,-2]]){let p={...piece,m:rotated,x:piece.x+dx,y:piece.y+dy};if(valid(p)){piece=p;return}}}
+function settle(){let above=false;cells(piece,(x,y)=>{if(y<0)above=true;else board[y][x]=piece.type});if(above){end();return}let count=0;for(let y=H-1;y>=0;){if(board[y].every(Boolean)){board.splice(y,1);board.unshift(Array(W).fill(null));count++}else y--}score+=[0,100,300,500,800][count]*level;lines+=count;level=1+Math.floor(lines/10);stats();spawn()}
+function drop(){let distance=0;while(down())distance++;score+=distance*2;settle();stats()}
+function block(c,x,y,size,type,ghost=false){if(ghost){c.strokeStyle=colors[type]+'85';c.lineWidth=1.5;c.strokeRect(x+3,y+3,size-6,size-6);return}c.fillStyle=colors[type];c.fillRect(x+1,y+1,size-2,size-2);c.fillStyle='#ffffff35';c.fillRect(x+3,y+3,size-6,3);c.fillStyle='#00000022';c.fillRect(x+3,y+size-6,size-6,3)}
+function draw(){ctx.fillStyle='#0b0e13';ctx.fillRect(0,0,300,600);ctx.strokeStyle='#1a202a';ctx.lineWidth=1;ctx.beginPath();for(let x=1;x<W;x++){ctx.moveTo(x*S+.5,0);ctx.lineTo(x*S+.5,600)}for(let y=1;y<H;y++){ctx.moveTo(0,y*S+.5);ctx.lineTo(300,y*S+.5)}ctx.stroke();board.forEach((r,y)=>r.forEach((v,x)=>{if(v)block(ctx,x*S,y*S,S,v)}));if(piece&&state!=='over'){let g={...piece};while(valid({...g,y:g.y+1}))g.y++;if(g.y!==piece.y)cells(g,(x,y)=>{if(y>=0)block(ctx,x*S,y*S,S,g.type,true)});cells(piece,(x,y)=>{if(y>=0)block(ctx,x*S,y*S,S,piece.type)})}}
+function drawNext(){preview.clearRect(0,0,120,90);if(!next)return;let m=shapes[next],pts=[];m.forEach((r,y)=>r.forEach((v,x)=>{if(v)pts.push([x,y])}));let minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0])),minY=Math.min(...pts.map(p=>p[1])),maxY=Math.max(...pts.map(p=>p[1]));let s=23,ox=(120-(maxX-minX+1)*s)/2-minX*s,oy=(90-(maxY-minY+1)*s)/2-minY*s;pts.forEach(([x,y])=>block(preview,ox+x*s,oy+y*s,s,next))}
+function tick(t){let dt=Math.min(t-last,50);last=t;if(state==='playing'){fall+=dt;let speed=Math.max(75,850*Math.pow(.80,level-1));if(fall>=speed){down();fall=0}if(!valid({...piece,y:piece.y+1})){lock+=dt;if(lock>=420)settle()}else lock=0;draw()}requestAnimationFrame(tick)}
+const keys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','p','P','Escape','z','Z','x','X'];
+window.addEventListener('keydown',e=>{if(!keys.includes(e.key)||e.metaKey||e.ctrlKey||e.altKey)return;if(e.target instanceof HTMLButtonElement&&e.key===' ')return;e.preventDefault();if(['p','P','Escape'].includes(e.key)){if(!e.repeat)pause();return}if(state!=='playing'){if(e.key===' '&&!e.repeat){if(state==='paused')pause();else start()}return}switch(e.key){case 'ArrowLeft':move(-1);break;case 'ArrowRight':move(1);break;case 'ArrowDown':down(true);fall=0;break;case 'ArrowUp':case 'x':case 'X':if(!e.repeat)rotate();break;case 'z':case 'Z':if(!e.repeat)rotate(-1);break;case ' ':if(!e.repeat)drop();break}draw()});
+$('action').addEventListener('click',()=>state==='paused'?pause():start());$('pause').addEventListener('click',()=>{pause();document.activeElement?.blur()});$('restart').addEventListener('click',start);window.addEventListener('blur',()=>{if(state==='playing')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing')pause()});stats();draw();requestAnimationFrame(tick);
+</script>
+</body></html>
